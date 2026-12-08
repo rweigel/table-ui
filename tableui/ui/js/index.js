@@ -1538,16 +1538,17 @@ function watchForFloatingHeader () {
 }
 
 function scrollBar (floatingHeader) {
-  let container2 = $('.dataTables_scrollBody');
-  if (!container2.length) {
+  const body = $('.dataTables_scrollBody')
+  if (!body.length) {
     $('#scroll-container').hide()
     $('#scroll-container-bottom').hide()
     return
   }
+  const bodyElement = body[0]
+  body.toggleClass('tableui-scroll-x-only', !bodyElement.style.height && !bodyElement.style.maxHeight)
   if (floatingHeader) {
     floatingHeader = true
     $('#scroll-container').hide()
-    container2 = $('.dtfh-floatingparent');
   } else {
     floatingHeader = false
     $('#scroll-container').show()
@@ -1590,7 +1591,6 @@ function scrollBar (floatingHeader) {
   containerBottom.show()
 
   if (floatingHeader) {
-    console.log('triggered')
     const top = $('.dtfh-floatingparent').outerHeight() + 'px';
     $('#scroll-container')
       .css('position', 'sticky')
@@ -1601,32 +1601,23 @@ function scrollBar (floatingHeader) {
     $('.dataTables_scrollBody').before($('#scroll-container'))
     $('#scroll-container').show()
   }
+  const sources = container1.add(body).add(containerBottom).add('.dtfh-floatingparent')
+  const targets = sources.add('.dataTables_scrollHead')
+  const offsets = new WeakMap()
+  targets.each((_, element) => offsets.set(element, element.scrollLeft))
 
-  let scrolling = false
-  container1.off('scroll').on('scroll', () => {
-    if (scrolling) return
-    scrolling = true
-    $('.dataTables_scrollBody').scrollLeft(container1.scrollLeft())
-    $('.dataTables_scrollHead').scrollLeft(container1.scrollLeft())
-    container2.scrollLeft(container1.scrollLeft())
-    containerBottom.scrollLeft(container1.scrollLeft())
-    scrolling = false
-  })
-  container2.off('scroll').on('scroll', () => {
-    if (scrolling) return
-    scrolling = true
-    container1.scrollLeft(container2.scrollLeft())
-    containerBottom.scrollLeft(container2.scrollLeft())
-    scrolling = false
-  })
-  containerBottom.off('scroll').on('scroll', () => {
-    if (scrolling) return
-    scrolling = true
-    $('.dataTables_scrollBody').scrollLeft(containerBottom.scrollLeft())
-    $('.dataTables_scrollHead').scrollLeft(containerBottom.scrollLeft())
-    container1.scrollLeft(containerBottom.scrollLeft())
-    container2.scrollLeft(containerBottom.scrollLeft())
-    scrolling = false
+  sources.off('scroll.tableui').on('scroll.tableui', (event) => {
+    const element = event.currentTarget
+    const offset = element.scrollLeft
+    // Scroll events arrive later; remember the browser's actual offset after each write.
+    if (offsets.get(element) === offset) return
+    offsets.set(element, offset)
+    targets.each((_, target) => {
+      if (target !== element && target.scrollLeft !== offset) {
+        target.scrollLeft = offset
+        offsets.set(target, target.scrollLeft)
+      }
+    })
   })
 }
 

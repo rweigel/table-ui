@@ -211,8 +211,19 @@ div.dataTables_scrollBody table.dataTable {
   */
   margin-bottom: var(--scroll-height-fix);
 }
+.dataTables_scrollHead,
 .dataTables_scrollBody {
-  overflow-x: hidden !important;
+  /* DataTables can set an inline width as wide as the table itself. */
+  max-width: 100%;
+}
+.dataTables_scrollBody {
+  overflow-x: auto !important;
+}
+.dataTables_scrollBody.tableui-scroll-x-only {
+  scrollbar-width: none;
+}
+.dataTables_scrollBody::-webkit-scrollbar {
+  height: 0;
 }
 
 /*
